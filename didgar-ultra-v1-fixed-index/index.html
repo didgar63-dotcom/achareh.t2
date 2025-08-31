@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Didgar - در حال بارگذاری</title>
+<style>
+  body{font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial; padding:40px; text-align:center; color:#222; background:#f9fafb}
+  .card{display:inline-block; text-align:right; background:white; padding:24px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.06); max-width:760px; width:calc(100% - 48px)}
+  h2{margin:0 0 6px 0}
+  p{margin:6px 0 0 0; color:#555}
+  small{color:#888; display:block; margin-top:12px}
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <h2>در حال یافتن صفحهٔ اصلی...</h2>
+    <p id="detail">در حال بررسی محل‌های متداول برای فایل index.html...</p>
+    <small>این فایل تلاش می‌کند تا خودِ فایل index.html موجود در پوشه‌های متداول (مثل public/, build/, dist/, out/) را بارگذاری کند تا خطای 404 برطرف شود.</small>
+  </div>
+<script>
+(async function(){
+  const status = document.getElementById('detail');
+  const candidates = [
+    '/index.html',
+    '/public/index.html',
+    '/build/index.html',
+    '/dist/index.html',
+    '/out/index.html',
+    '/www/index.html',
+    '/static/index.html'
+  ];
+  async function tryLoad(path){
+    try{
+      const res = await fetch(path, {method:'GET', cache:'no-store'});
+      if(!res.ok) return false;
+      let html = await res.text();
+      // Ensure a <base> tag exists so relative asset URLs resolve correctly
+      const dir = path.replace(/\/index\.html$/,'').replace(/\/index\.html$/,'') || '/';
+      if(!/\<base\s+href/i.test(html)){
+        html = html.replace(/<head(.*?)>/i, `<head$1><base href="${dir.endsWith('/')?dir:dir+'/'}">`);
+      }
+      // Replace the current document with the fetched one
+      document.open();
+      document.write(html);
+      document.close();
+      return true;
+    } catch(e){
+      return false;
+    }
+  }
+  for(const p of candidates){
+    status.textContent = 'آزمون: ' + p;
+    const ok = await tryLoad(p);
+    if(ok) return;
+    // small delay to avoid spamming
+    await new Promise(r => setTimeout(r, 100));
+  }
+  // If nothing found, show detailed guidance for the developer
+  const card = document.getElementById('card');
+  card.innerHTML = '<h2>فایل index.html پیدا نشد</h2>' +
+                   '<p>لطفاً اطمینان حاصل کنید که پروژه شما یک فایل <code>index.html</code> در ریشه یا در یکی از پوشه‌های <code>public/</code>, <code>build/</code>, <code>dist/</code> یا <code>out/</code> دارد. ' +
+                   'اگر از فریم‌ورک‌هایی مانند React یا Next.js استفاده می‌کنید، قبل از دیپلوی باید دستور build مناسب را در package.json قرار دهید تا خروجی در پوشهٔ درست ساخته شود.</p>' +
+                   '<p>نسخهٔ حاضر یک تلاش خودکار برای بارگذاری فایل موجود را انجام داد.</p>';
+})();
+</script>
+</body>
+</html>
